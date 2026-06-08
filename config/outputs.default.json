@@ -1,0 +1,8 @@
+{
+  "outputs": [
+    { "template": "AGENTS.md.tpl",       "target": "AGENTS.md" },
+    { "template": "rules.md.tpl",        "target": "docs/rules.md" },
+    { "template": "architecture.md.tpl", "target": "docs/architecture.md" },
+    { "template": "workflow.md.tpl",     "target": "docs/workflow.md" }
+  ]
+}

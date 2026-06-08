@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ddo.dev/ddo-context/knowledge.schema.json",
+  "title": "DDO Context Knowledge Model",
+  "description": "Single source of truth for repository knowledge. All Context artifacts MUST be rendered from an instance of this schema. Analyzers MUST output an instance of this schema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project"],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Schema version. V1 = 1."
+    },
+
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name":            { "type": "string" },
+        "description":     { "type": "string" },
+        "primary_language":{ "type": "string", "description": "e.g. typescript, go, python, java" },
+        "languages":       { "type": "array",  "items": { "type": "string" } },
+        "frameworks":      { "type": "array",  "items": { "type": "string" } },
+        "package_manager": { "type": "string", "description": "e.g. npm, pnpm, yarn, pip, poetry, go-mod, cargo, maven, gradle" },
+        "runtime":         { "type": "string", "description": "e.g. node>=20, python>=3.11, go>=1.22" },
+        "repository_url":  { "type": "string" }
+      }
+    },
+
+    "architecture": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style":       { "type": "string", "description": "e.g. monolith, modular-monolith, microservices, layered, hexagonal, ddd" },
+        "layers":      { "type": "array",  "items": { "type": "string" }, "description": "ordered top-down, e.g. [presentation, application, domain, infrastructure]" },
+        "entry_points":{ "type": "array",  "items": { "type": "string" }, "description": "main files / binaries / serverless handlers" },
+        "summary":     { "type": "string", "description": "<= 3 sentences. Facts only, no marketing." }
+      }
+    },
+
+    "modules": {
+      "type": "array",
+      "description": "Code modules / packages / top-level directories with a clear responsibility. Stable id is REQUIRED — Impact Analysis depends on it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "path"],
+        "properties": {
+          "id":              { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_/]*$", "description": "stable kebab-case identifier" },
+          "path":            { "type": "string", "description": "relative path from repo root" },
+          "description":     { "type": "string" },
+          "responsibilities":{ "type": "array",  "items": { "type": "string" } },
+          "depends_on":      { "type": "array",  "items": { "type": "string" }, "description": "ids of other modules" },
+          "tags":            { "type": "array",  "items": { "type": "string" } }
+        }
+      }
+    },
+
+    "services": {
+      "type": "array",
+      "description": "Runnable services / processes / deployable units.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id":              { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_/]*$" },
+          "type":            { "type": "string", "description": "e.g. http-api, worker, cli, scheduled-job, frontend" },
+          "description":     { "type": "string" },
+          "responsibilities":{ "type": "array",  "items": { "type": "string" } },
+          "modules":         { "type": "array",  "items": { "type": "string" }, "description": "module ids that compose this service" },
+          "endpoints":       {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["path"],
+              "properties": {
+                "method":  { "type": "string" },
+                "path":    { "type": "string" },
+                "purpose": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "domains": {
+      "type": "array",
+      "description": "Business domains / bounded contexts. Stable id is REQUIRED — Impact Analysis depends on it.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id":          { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_/]*$" },
+          "description": { "type": "string" },
+          "modules":     { "type": "array", "items": { "type": "string" }, "description": "module ids" },
+          "services":    { "type": "array", "items": { "type": "string" }, "description": "service ids" },
+          "concepts":    { "type": "array", "items": { "type": "string" }, "description": "key domain concepts / entities" }
+        }
+      }
+    },
+
+    "workflows": {
+      "type": "array",
+      "description": "Cross-module business or operational workflows (e.g. login flow, order placement, deploy pipeline).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id":          { "type": "string", "pattern": "^[a-z0-9][a-z0-9-_/]*$" },
+          "description": { "type": "string" },
+          "trigger":     { "type": "string" },
+          "steps":       { "type": "array", "items": { "type": "string" } },
+          "domains":     { "type": "array", "items": { "type": "string" } },
+          "modules":     { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+
+    "commands": {
+      "type": "array",
+      "description": "Common developer/CI commands extracted from package.json scripts, Makefile targets, etc.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "command"],
+        "properties": {
+          "name":     { "type": "string", "description": "e.g. build, test, lint, dev, deploy" },
+          "command":  { "type": "string", "description": "the actual shell command" },
+          "purpose":  { "type": "string" },
+          "category": { "type": "string", "enum": ["build", "test", "lint", "format", "dev", "deploy", "db", "other"] }
+        }
+      }
+    },
+
+    "conventions": {
+      "type": "array",
+      "description": "Coding / project conventions extracted from configs (eslint, prettier, ruff, editorconfig, etc.) or docs.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "rule"],
+        "properties": {
+          "scope":  { "type": "string", "description": "e.g. naming, directory, testing, commit, branch, formatting" },
+          "rule":   { "type": "string" },
+          "source": { "type": "string", "description": "where this rule was extracted from, e.g. .eslintrc.json, CONTRIBUTING.md" }
+        }
+      }
+    },
+
+    "key_files": {
+      "type": "array",
+      "description": "Pointers to load-bearing files — README, ADRs, Makefile, Dockerfile, CI configs, etc.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path":    { "type": "string" },
+          "purpose": { "type": "string" }
+        }
+      }
+    }
+  }
+}
